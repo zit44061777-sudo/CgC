@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Б66 — облік і продажі</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
+</head>
+<body>
+<header class="top"><div><div class="eyebrow">РОБОЧИЙ ПРОСТІР</div><h1>Б66 · Облік і продажі</h1></div><span id="connection" class="status">Локальний режим</span></header>
+<nav class="tabs">
+  <button class="tab active" data-page="dashboard">Огляд</button><button class="tab" data-page="inventory">Залишки</button>
+  <button class="tab" data-page="sales">Продажі</button><button class="tab" data-page="catalog">Каталог</button><button class="tab" data-page="reports">Звіти</button>
+</nav>
+<main>
+<section id="dashboard" class="page active">
+  <div class="intro"><div><p class="eyebrow">КОМАНДА Б66</p><h2>Щоденна картина</h2><p class="muted">Завантажуйте файли, переглядайте історію та готуйте каталог для клієнтів.</p></div>
+  <label class="primary upload">Завантажити звіт Excel<input id="reportFile" type="file" accept=".xlsx,.xls,.csv"></label></div>
+  <div class="metrics"><article><span>Продажі за вибраний день</span><strong id="metricSales">—</strong></article><article><span>Упаковки</span><strong id="metricPacks">—</strong></article><article><span>Торгові точки</span><strong id="metricTT">—</strong></article><article><span>Товарів у каталозі</span><strong id="metricProducts">0</strong></article></div>
+  <div class="panel"><div class="panel-head"><div><h3>Імпорт даних</h3><p class="muted">Звіт Excel автоматично фільтрується за ASM = B66.</p></div></div><div id="importMessage" class="notice">Поки що дані не завантажені.</div></div>
+  <div class="panel"><h3>Останні імпорти</h3><div id="imports" class="muted">Імпортів ще немає.</div></div>
+</section>
+<section id="inventory" class="page">
+ <div class="section-head"><div><p class="eyebrow">СКЛАД</p><h2>Залишки</h2><p class="muted">Ранковий залишок і денний переброс зберігаються окремо.</p></div></div>
+ <div class="split">
+  <div class="panel"><h3>Ранковий залишок</h3><label class="upload secondary">Завантажити Excel / CSV<input id="morningFile" type="file" accept=".xlsx,.xls,.csv"></label><p class="muted small">PDF та фото можна додати як вкладення на наступному етапі.</p></div>
+  <div class="panel"><h3>Денний переброс</h3><label class="upload secondary">Додати фото<input id="transferFile" type="file" accept="image/*" multiple></label><p class="muted small">Розпізнавання фото та підтвердження товарів потребує підключення OCR/AI-сервісу.</p></div>
+ </div>
+ <div class="panel"><div class="panel-head"><h3>Історія залишків</h3><input type="date" id="inventoryDate"></div><div id="inventoryHistory" class="muted">Історія з’явиться після імпорту.</div></div>
+</section>
+<section id="sales" class="page">
+ <div class="section-head"><div><p class="eyebrow">АНАЛІТИКА</p><h2>Продажі</h2><p class="muted">Історія продажів команди Б66 за днями та маршрутами.</p></div></div>
+ <div class="filters"><label>Дата<input type="date" id="salesDate"></label><label>Маршрут<select id="routeSelect"><option value="">Усі маршрути</option></select></label></div>
+ <div class="metrics compact"><article><span>Сума</span><strong id="salesAmount">—</strong></article><article><span>Упаковки</span><strong id="salesUnits">—</strong></article><article><span>ТТ</span><strong id="salesPoints">—</strong></article></div>
+ <div class="panel"><h3>Продажі по торгових точках</h3><div class="table-wrap"><table><thead><tr><th>ТТ</th><th>Маршрут</th><th>Сума</th><th>Упаковки</th></tr></thead><tbody id="salesRows"><tr><td colspan="4" class="muted">Завантажте звіт Excel.</td></tr></tbody></table></div></div>
+</section>
+<section id="catalog" class="page">
+ <div class="section-head"><div><p class="eyebrow">ТОВАРИ</p><h2>Каталог</h2><p class="muted">Внутрішній каталог із залишками та окремий PDF для клієнта.</p></div><div class="actions"><button id="showAll" class="secondary">Показати всі товари</button><button id="addProduct" class="primary">+ Додати товар</button></div></div>
+ <div class="filters"><label>Категорія<select id="categoryFilter"><option value="">Усі категорії</option></select></label><input id="productSearch" placeholder="Пошук товару…"></div>
+ <div id="productGrid" class="product-grid"><div class="empty">Додайте товари до каталогу або імпортуйте початковий список.</div></div>
+ <div class="panel export-panel"><div><h3>Каталог для клієнта</h3><p class="muted">У PDF будуть лише фото, назва та об’єм — без цін і кількості залишку.</p></div><button id="exportPdf" class="primary">Створити PDF</button></div>
+</section>
+<section id="reports" class="page">
+ <div class="section-head"><div><p class="eyebrow">ФАЙЛИ ЗВІТІВ</p><h2>Звіти</h2><p class="muted">Імпортований Excel зберігається за датою. На цьому етапі обробляється аркуш «Продажи».</p></div></div>
+ <div class="panel"><h3>Аркуші звіту</h3><div class="report-chips"><span>Продажи</span><span>ДКЗ</span><span>РА ОБЩАЯ</span><span>Алко</span><span>СОХ</span><span>Возвраты ЛОГО</span><span>Возвраты СОХ</span><span>Набитие на долг</span></div><p class="muted small">Інші аркуші поки зберігаються у вихідному файлі, але ще не мають окремої аналітики.</p></div>
+</section>
+</main>
+<dialog id="productDialog"><form method="dialog" id="productForm"><h3 id="dialogTitle">Новий товар</h3><input type="hidden" id="editId"><label>Назва<input id="pName" required></label><label>Об’єм / розмір<input id="pSize"></label><label>Категорія<input id="pCategory" placeholder="Енергетики, Вода, Інше"></label><label>Кількість<input id="pQty" type="number" min="0" value="0"></label><label>Фото<input id="pPhoto" type="file" accept="image/*"></label><div class="dialog-actions"><button class="secondary" value="cancel">Скасувати</button><button class="primary" id="saveProduct" value="default">Зберегти</button></div></form></dialog>
+<script src="app.js"></script>
+</body></html>
